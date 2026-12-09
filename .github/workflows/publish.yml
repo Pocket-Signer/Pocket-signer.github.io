@@ -1,15 +1,18 @@
-# Builds Pocket Signer from its tested source in bawcejawn/Koinos-Tools (main) and publishes it here.
-# Runs every 30 minutes, on every push here, and by hand (Actions > Publish Pocket Signer > Run workflow).
+# Builds Pocket Signer from ONE PINNED, tested commit of bawcejawn/Koinos-Tools and publishes it here.
+# Nothing merged to Koinos-Tools reaches this page until KOINOS_TOOLS_COMMIT below changes, in a pull request
+# here that the owner merges (A Few Pools review, 2026-12-09). Runs on every push here and by hand
+# (Actions > Publish Pocket Signer > Run workflow); never on a timer.
 # Needs: Settings > Pages > Source = "GitHub Actions". Uses no secrets.
 name: Publish Pocket Signer
 on:
-  schedule:
-    - cron: '*/30 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
 permissions:
   contents: read
+env:
+  # The Koinos-Tools commit the page is built from (a full 40-character commit id, never a branch name).
+  KOINOS_TOOLS_COMMIT: 726d3dd615b147b87b01baa8a21ec0810852f848
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -17,15 +20,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: The pin is a full commit id
+        run: echo "$KOINOS_TOOLS_COMMIT" | grep -Eqx '[0-9a-f]{40}'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: bawcejawn/Koinos-Tools
-          ref: main
+          ref: ${{ env.KOINOS_TOOLS_COMMIT }}
           persist-credentials: false
+      - name: The checkout is the pinned commit
+        run: test "$(git rev-parse HEAD)" = "$KOINOS_TOOLS_COMMIT"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npm ci --no-audit --no-fund
+      # No install scripts and no dev tools: nothing from a dependency runs before the export.
+      - run: npm ci --ignore-scripts --omit=dev --no-audit --no-fund
       - run: npm run pocket-signer:export
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
