@@ -12,7 +12,7 @@ permissions:
   contents: read
 env:
   # The Koinos-Tools commit the page is built from (a full 40-character commit id, never a branch name).
-  KOINOS_TOOLS_COMMIT: 079c5848f9ee85d4fe4d54ceaf5fba0a6e5cfd1c
+  KOINOS_TOOLS_COMMIT: e69601cc1a354df931c1901cfa0ca7b58f024b4d
 concurrency:
   group: pages
   cancel-in-progress: false
